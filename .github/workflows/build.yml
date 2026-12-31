@@ -24,7 +24,7 @@ jobs:
             -target FairPlayed \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath FairPlayed/build \
+            SYMROOT="$PWD/FairPlayed/build" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -33,7 +33,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP="FairPlayed/build/Build/Products/Release-iphoneos/FairPlayed.app"
+          APP="FairPlayed/build/Release-iphoneos/FairPlayed.app"
           ls -la "$APP"
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
