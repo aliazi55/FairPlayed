@@ -1,11 +1,25 @@
-name: Build Unsigned FairPlayed IPA
+name: Build FairPlayed IPA
 on:
   workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: 'Public URL to encrypted IPA to embed (optional)'
+        required: false
+        default: ''
+      release_tag:
+        description: 'Release tag to upload built IPA (optional)'
+        required: false
+        default: ''
   push:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: macos-26
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -16,6 +30,23 @@ jobs:
             sudo xcode-select -s "$XC/Contents/Developer"
           fi
           xcodebuild -version
+
+      - name: Download and embed IPA
+        env:
+          IPA_URL: ${{ github.event.inputs.ipa_url }}
+        run: |
+          set -euo pipefail
+          if [ -n "${IPA_URL:-}" ]; then
+            echo "Downloading IPA from $IPA_URL"
+            curl -L --fail --retry 3 -o /tmp/input.ipa "$IPA_URL"
+            ls -lh /tmp/input.ipa
+            ./embed_ipa.sh /tmp/input.ipa
+            ls -la FairPlayed/payload
+          elif [ -d FairPlayed/payload ] && [ -f FairPlayed/payload/PAYLOAD_EMBEDDED ]; then
+            echo "Using existing payload in repo"
+          else
+            echo "No IPA_URL provided and no embedded payload; building bare FairPlayed"
+          fi
 
       - name: Build FairPlayed (unsigned)
         run: |
@@ -35,12 +66,27 @@ jobs:
           set -euo pipefail
           APP="FairPlayed/build/Release-iphoneos/FairPlayed.app"
           ls -la "$APP"
+          if [ -d "$APP/EmbeddedPayload" ] && [ -f "$APP/EmbeddedPayload/PAYLOAD_EMBEDDED" ]; then
+            OUTNAME="FairPlayed-embedded-unsigned.ipa"
+          else
+            OUTNAME="FairPlayed-unsigned.ipa"
+          fi
+          echo "OUTNAME=$OUTNAME" >> "$GITHUB_ENV"
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
-          (cd out && zip -qry FairPlayed-unsigned.ipa Payload)
+          (cd out && zip -qry "$OUTNAME" Payload)
+          ls -lh "out/$OUTNAME"
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FairPlayed-unsigned-ipa
-          path: out/FairPlayed-unsigned.ipa
+          name: ${{ env.OUTNAME }}
+          path: out/${{ env.OUTNAME }}
+
+      - name: Upload IPA to GitHub Release
+        if: github.event.inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag }}
+          files: out/${{ env.OUTNAME }}
+          generate_release_notes: true
