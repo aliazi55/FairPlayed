@@ -1,0 +1,46 @@
+name: Build Unsigned FairPlayed IPA
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 27 if installed
+        run: |
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            XC=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+            sudo xcode-select -s "$XC/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Build FairPlayed (unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild -project FairPlayed/FairPlayed.xcodeproj \
+            -target FairPlayed \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath FairPlayed/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="FairPlayed/build/Build/Products/Release-iphoneos/FairPlayed.app"
+          ls -la "$APP"
+          rm -rf out && mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry FairPlayed-unsigned.ipa Payload)
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FairPlayed-unsigned-ipa
+          path: out/FairPlayed-unsigned.ipa

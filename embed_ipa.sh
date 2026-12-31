@@ -15,6 +15,7 @@ NAME="$(basename "$APP" .app)"
 rm -rf "$PAYLOAD"; mkdir -p "$PAYLOAD"
 ditto "$APP" "$PAYLOAD/$NAME"          # stored without the .app suffix so codesign treats it as plain resources
 rm -rf "$PAYLOAD/$NAME/Watch"          # watchOS binaries are not decryptable on the iPhone
+touch "$PAYLOAD/PAYLOAD_EMBEDDED"
 
 # Nested SC_Info dirs ship without a .sinf; installd copies the main SINF to every SinfReplicationPaths
 # entry at install time. FairPlayed's install will not do that for embedded payload, so replicate here.

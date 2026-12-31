@@ -458,7 +458,14 @@ static NSString *WorkDir(void) {
 + (void)runEnvironment {
     NSDictionary *env = NSProcessInfo.processInfo.environment;
     NSString *mode = env[@"FPD_AUTORUN"];
-    if (!mode) return;
+    if (!mode) {
+        NSString *embedded = [self embeddedRoot];
+        if ([NSFileManager.defaultManager fileExistsAtPath:[embedded stringByAppendingPathComponent:@"PAYLOAD_EMBEDDED"]]) {
+            mode = @"export";
+        } else {
+            return;
+        }
+    }
     [self logEnvironment];
     if ([mode isEqualToString:@"installed"] || [mode isEqualToString:@"all"])
         [self probeInstalledAppsMatching:env[@"FPD_FILTER"] export:env[@"FPD_EXPORT"] != nil];

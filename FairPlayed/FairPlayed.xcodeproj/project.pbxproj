@@ -123,7 +123,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "DST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/EmbeddedPayload\"\nrm -rf \"$DST\"\nif [ -d \"${PROJECT_DIR}/payload\" ]; then\n  mkdir -p \"$DST\" && cp -R \"${PROJECT_DIR}/payload/\" \"$DST/\"\n  echo \"embedded: $(ls \"$DST\")\"\nfi\n";
+			shellScript = "DST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/EmbeddedPayload\"\nrm -rf \"$DST\"\nif [ -d \"${PROJECT_DIR}/payload\" ]; then\n  mkdir -p \"$DST\" && cp -R \"${PROJECT_DIR}/payload/\" \"$DST/\"\n  touch \"$DST/PAYLOAD_EMBEDDED\"\n  echo \"embedded: $(ls \"$DST\")\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
